@@ -1,6 +1,5 @@
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
-import { createAuth } from './modules/auth'
 import { authMiddleware, sessionOnlyMiddleware } from './middleware/auth'
 import { drawingRoutes } from './modules/drawings/routes'
 import { shareRoutes } from './modules/shares/routes'
@@ -14,10 +13,8 @@ type Bindings = {
   STORAGE: R2Bucket
   AI: Ai
   BROWSER: Fetcher
-  BETTER_AUTH_SECRET: string
-  BETTER_AUTH_URL: string
-  GOOGLE_CLIENT_ID: string
-  GOOGLE_CLIENT_SECRET: string
+  SUPABASE_URL: string
+  SUPABASE_ANON_KEY: string
 }
 
 type Variables = {
@@ -46,12 +43,6 @@ app.use('/oauth/*', cors({
 
 // Health check
 app.get('/api/health', (c) => c.json({ status: 'ok', timestamp: new Date().toISOString() }))
-
-// Auth routes — better-auth handles /api/auth/*
-app.all('/api/auth/*', async (c) => {
-  const auth = createAuth(c)
-  return auth.handler(c.req.raw)
-})
 
 // Protected routes: dual auth (session + Bearer token)
 app.use('/api/drawings/*', authMiddleware())

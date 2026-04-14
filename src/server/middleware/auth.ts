@@ -1,9 +1,8 @@
 import type { Context, Next } from 'hono'
 import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
-import { createAuth } from '../modules/auth'
-import { apiTokens, mcpOAuthTokens } from '../db/schema'
-import { users } from '../db/schema'
+import { createServerClient, parseCookieHeader } from '@supabase/ssr'
+import { apiTokens, mcpOAuthTokens, users } from '../db/schema'
 
 export type AuthMethod = 'session' | 'api-token' | 'mcp-oauth'
 
@@ -34,6 +33,27 @@ export async function generateToken(): Promise<{ raw: string; hash: string; pref
   const hash = await hashToken(raw)
   const prefix = raw.slice(0, 12) + '...'
   return { raw, hash, prefix }
+}
+
+// Create Supabase client with cookie handling
+function createSupabaseClient(c: Context) {
+  return createServerClient(
+    c.env.SUPABASE_URL,
+    c.env.SUPABASE_ANON_KEY,
+    {
+      cookies: {
+        getAll() {
+          return parseCookieHeader(c.req.header('cookie') ?? '')
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value, options }) => {
+            const cookieStr = `${name}=${value}; Path=${options?.path ?? '/'}; ${options?.httpOnly ? 'HttpOnly; ' : ''}${options?.secure ? 'Secure; ' : ''}${options?.sameSite ? `SameSite=${options.sameSite}; ` : ''}${options?.maxAge ? `Max-Age=${options.maxAge}` : ''}`.trimEnd()
+            c.header('Set-Cookie', cookieStr, { append: true })
+          })
+        },
+      },
+    }
+  )
 }
 
 /**
@@ -128,14 +148,37 @@ export function authMiddleware() {
       return c.json({ error: 'Invalid token' }, 401)
     }
 
-    // Fall back to session cookie
-    const auth = createAuth(c)
-    const session = await auth.api.getSession({ headers: c.req.raw.headers })
-    if (!session?.user) {
+    // Fall back to Supabase session cookie
+    const supabase = createSupabaseClient(c)
+    const { data: { session }, error } = await supabase.auth.getSession()
+
+    if (error || !session?.user) {
       return c.json({ error: 'Unauthorized' }, 401)
     }
 
-    c.set('user', session.user)
+    // Get or create user in our database
+    const db = drizzle(c.env.DB)
+    const [existingUser] = await db
+      .select({ id: users.id, name: users.name, email: users.email })
+      .from(users)
+      .where(eq(users.email, session.user.email!))
+      .limit(1)
+
+    if (existingUser) {
+      c.set('user', existingUser)
+    } else {
+      // Auto-create user if not exists
+      const [newUser] = await db
+        .insert(users)
+        .values({
+          email: session.user.email!,
+          name: session.user.user_metadata?.full_name ?? session.user.user_metadata?.name ?? session.user.email!.split('@')[0],
+        })
+        .returning({ id: users.id, name: users.name, email: users.email })
+
+      c.set('user', newUser)
+    }
+
     c.set('authMethod', 'session' as AuthMethod)
     return next()
   }
@@ -149,13 +192,36 @@ export function authMiddleware() {
 export function sessionOnlyMiddleware() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return async (c: Context<any>, next: Next) => {
-    const auth = createAuth(c)
-    const session = await auth.api.getSession({ headers: c.req.raw.headers })
-    if (!session?.user) {
+    const supabase = createSupabaseClient(c)
+    const { data: { session }, error } = await supabase.auth.getSession()
+
+    if (error || !session?.user) {
       return c.json({ error: 'Unauthorized — session required' }, 401)
     }
 
-    c.set('user', session.user)
+    // Get or create user in our database
+    const db = drizzle(c.env.DB)
+    const [existingUser] = await db
+      .select({ id: users.id, name: users.name, email: users.email })
+      .from(users)
+      .where(eq(users.email, session.user.email!))
+      .limit(1)
+
+    if (existingUser) {
+      c.set('user', existingUser)
+    } else {
+      // Auto-create user if not exists
+      const [newUser] = await db
+        .insert(users)
+        .values({
+          email: session.user.email!,
+          name: session.user.user_metadata?.full_name ?? session.user.user_metadata?.name ?? session.user.email!.split('@')[0],
+        })
+        .returning({ id: users.id, name: users.name, email: users.email })
+
+      c.set('user', newUser)
+    }
+
     c.set('authMethod', 'session' as AuthMethod)
     return next()
   }

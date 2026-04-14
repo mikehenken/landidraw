@@ -1,27 +1,24 @@
-import { betterAuth } from 'better-auth'
+// Supabase auth helpers
+import { createServerClient, parseCookieHeader } from '@supabase/ssr'
 import type { Context } from 'hono'
 
-// Accept any context that has at least the auth-related bindings
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function createAuth(c: Context<any>) {
-  return betterAuth({
-    database: c.env.DB,
-    secret: c.env.BETTER_AUTH_SECRET,
-    baseURL: c.env.BETTER_AUTH_URL,
-    emailAndPassword: {
-      enabled: false,
-    },
-    socialProviders: {
-      google: {
-        clientId: c.env.GOOGLE_CLIENT_ID,
-        clientSecret: c.env.GOOGLE_CLIENT_SECRET,
+export function createSupabaseClient(c: Context<any>) {
+  return createServerClient(
+    c.env.SUPABASE_URL,
+    c.env.SUPABASE_ANON_KEY,
+    {
+      cookies: {
+        getAll() {
+          return parseCookieHeader(c.req.header('cookie') ?? '')
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value, options }) => {
+            const cookieStr = `${name}=${value}; Path=${options?.path ?? '/'}; ${options?.httpOnly ? 'HttpOnly; ' : ''}${options?.secure ? 'Secure; ' : ''}${options?.sameSite ? `SameSite=${options.sameSite}; ` : ''}${options?.maxAge ? `Max-Age=${options.maxAge}` : ''}`.trimEnd()
+            c.header('Set-Cookie', cookieStr, { append: true })
+          })
+        },
       },
-    },
-    trustedOrigins: [
-      c.env.BETTER_AUTH_URL,
-      'http://localhost:5173',
-      'http://localhost:5174',
-      'https://draw.flared.au',
-    ],
-  })
+    }
+  )
 }

@@ -28,12 +28,12 @@ export default defineConfig({
     },
   },
   optimizeDeps: {
-    include: ['react', 'react-dom', 'better-auth/react'],
+    include: ['react', 'react-dom', '@supabase/supabase-js', '@supabase/auth-ui-react'],
     esbuildOptions: {
       target: 'es2022',
     },
   },
   ssr: {
-    noExternal: ['better-auth'],
+    noExternal: ['@supabase/supabase-js'],
   },
 })

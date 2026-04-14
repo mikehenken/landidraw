@@ -1,13 +1,14 @@
 import { Hono } from 'hono'
-import { eq, and } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
+import { createServerClient, parseCookieHeader } from '@supabase/ssr'
 import { hashToken } from '../../middleware/auth'
 import { mcpOAuthClients, mcpOAuthCodes, mcpOAuthTokens, users } from '../../db/schema'
 
 type Bindings = {
   DB: D1Database
-  GOOGLE_CLIENT_ID: string
-  GOOGLE_CLIENT_SECRET: string
+  SUPABASE_URL: string
+  SUPABASE_ANON_KEY: string
 }
 
 const oauthRoutes = new Hono<{ Bindings: Bindings }>()
@@ -148,36 +149,51 @@ oauthRoutes.get('/authorize', async (c) => {
     expiresAt: nowUnix() + 600, // 10 minutes
   })
 
-  // Redirect to Google OAuth
+  // Redirect to Supabase OAuth
   const origin = new URL(c.req.url).origin
-  const googleParams = new URLSearchParams({
-    client_id: c.env.GOOGLE_CLIENT_ID,
-    redirect_uri: `${origin}/oauth/callback`,
-    response_type: 'code',
-    scope: 'openid email profile',
-    state: nonce,
-    access_type: 'online',
-    prompt: 'select_account',
+  const supabase = createServerClient(
+    c.env.SUPABASE_URL,
+    c.env.SUPABASE_ANON_KEY,
+    {
+      cookies: {
+        getAll() { return [] },
+        setAll() {},
+      },
+    }
+  )
+
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: `${origin}/oauth/callback?state=${nonce}`,
+    },
   })
 
-  return c.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${googleParams}`)
+  if (error || !data.url) {
+    return c.json({ error: 'oauth_error', error_description: 'Failed to initiate OAuth flow' }, 500)
+  }
+
+  return c.redirect(data.url)
 })
 
-// ─── Google OAuth Callback ───
+// ─── Supabase OAuth Callback ───
 
 oauthRoutes.get('/callback', async (c) => {
-  const googleCode = c.req.query('code')
+  const code = c.req.query('code')
   const nonce = c.req.query('state')
   const error = c.req.query('error')
+  const error_description = c.req.query('error_description')
+
+  const db = drizzle(c.env.DB)
 
   if (error) {
-    // Google denied — find the pending code to get the client's redirect_uri
+    // OAuth denied — find the pending code to get the client's redirect_uri
     if (nonce) {
-      const db = drizzle(c.env.DB)
       const [pending] = await db.select().from(mcpOAuthCodes).where(eq(mcpOAuthCodes.code, nonce)).limit(1)
       if (pending) {
         const url = new URL(pending.redirectUri)
         url.searchParams.set('error', 'access_denied')
+        if (error_description) url.searchParams.set('error_description', error_description)
         if (pending.clientState) url.searchParams.set('state', pending.clientState)
         await db.delete(mcpOAuthCodes).where(eq(mcpOAuthCodes.code, nonce))
         return c.redirect(url.toString())
@@ -186,12 +202,9 @@ oauthRoutes.get('/callback', async (c) => {
     return c.text('Authorization denied', 400)
   }
 
-  if (!googleCode || !nonce) {
+  if (!code || !nonce) {
     return c.text('Missing code or state', 400)
   }
-
-  const db = drizzle(c.env.DB)
-  const origin = new URL(c.req.url).origin
 
   // Look up the pending auth request
   const [pending] = await db
@@ -204,52 +217,52 @@ oauthRoutes.get('/callback', async (c) => {
     return c.text('Invalid or expired authorization request', 400)
   }
 
-  // Exchange Google code for tokens (server-side)
-  const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      code: googleCode,
-      client_id: c.env.GOOGLE_CLIENT_ID,
-      client_secret: c.env.GOOGLE_CLIENT_SECRET,
-      redirect_uri: `${origin}/oauth/callback`,
-      grant_type: 'authorization_code',
-    }),
-  })
+  // Exchange Supabase code for session
+  const supabase = createServerClient(
+    c.env.SUPABASE_URL,
+    c.env.SUPABASE_ANON_KEY,
+    {
+      cookies: {
+        getAll() { return parseCookieHeader(c.req.header('cookie') ?? '') },
+        setAll() {},
+      },
+    }
+  )
 
-  if (!tokenRes.ok) {
-    console.error(JSON.stringify({ event: 'oauth_google_token_error', status: tokenRes.status }))
-    return c.text('Failed to exchange Google authorization code', 500)
-  }
+  const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
 
-  const googleTokens = await tokenRes.json<{ access_token: string }>()
-
-  // Get user info from Google
-  const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
-    headers: { Authorization: `Bearer ${googleTokens.access_token}` },
-  })
-
-  if (!userInfoRes.ok) {
-    return c.text('Failed to get user info from Google', 500)
-  }
-
-  const googleUser = await userInfoRes.json<{ email: string; name: string }>()
-
-  // Find user in our database — must already exist
-  const [user] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.email, googleUser.email))
-    .limit(1)
-
-  if (!user) {
-    // User hasn't signed up to LandiDraw yet — redirect with error
+  if (exchangeError || !data.session?.user) {
     const url = new URL(pending.redirectUri)
     url.searchParams.set('error', 'access_denied')
-    url.searchParams.set('error_description', 'No LandiDraw account found. Sign in at draw.flared.au first.')
+    url.searchParams.set('error_description', exchangeError?.message ?? 'Failed to authenticate')
     if (pending.clientState) url.searchParams.set('state', pending.clientState)
     await db.delete(mcpOAuthCodes).where(eq(mcpOAuthCodes.code, nonce))
     return c.redirect(url.toString())
+  }
+
+  const supabaseUser = data.session.user
+
+  // Find or create user in our database
+  const [existingUser] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, supabaseUser.email!))
+    .limit(1)
+
+  let userId: string
+
+  if (existingUser) {
+    userId = existingUser.id
+  } else {
+    // Auto-create user if not exists
+    const [newUser] = await db
+      .insert(users)
+      .values({
+        email: supabaseUser.email!,
+        name: supabaseUser.user_metadata?.full_name ?? supabaseUser.user_metadata?.name ?? supabaseUser.email!.split('@')[0],
+      })
+      .returning({ id: users.id })
+    userId = newUser.id
   }
 
   // Generate our own authorization code
@@ -260,7 +273,7 @@ oauthRoutes.get('/callback', async (c) => {
   await db.insert(mcpOAuthCodes).values({
     code: authCode,
     clientId: pending.clientId,
-    userId: user.id,
+    userId,
     redirectUri: pending.redirectUri,
     codeChallenge: pending.codeChallenge,
     codeChallengeMethod: pending.codeChallengeMethod,
@@ -269,7 +282,7 @@ oauthRoutes.get('/callback', async (c) => {
     expiresAt: nowUnix() + 300, // 5 minutes to exchange
   })
 
-  // Redirect back to Claude with our auth code
+  // Redirect back to MCP client with our auth code
   const redirectUrl = new URL(pending.redirectUri)
   redirectUrl.searchParams.set('code', authCode)
   if (pending.clientState) redirectUrl.searchParams.set('state', pending.clientState)
