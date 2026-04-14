@@ -1,6 +1,6 @@
 {
-  "name": "flaredraw",
-  "account_id": "0460574641fdbb98159c98ebf593e2bd",
+  "name": "landidraw",
+  "account_id": "dd84ae290b8a011725410e223c0ea928",
   "compatibility_date": "2026-03-01",
   "compatibility_flags": ["nodejs_compat"],
   "main": "./src/server/index.ts",
@@ -9,12 +9,19 @@
     "run_worker_first": ["/api/*", "/.well-known/*", "/oauth/*"]
   },
   "observability": {
-    "enabled": true
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    },
+    "traces": {
+      "enabled": true
+    }
   },
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "flaredraw-db",
+      "database_name": "landidraw-db",
       "database_id": "679c2d57-5374-4349-b0e4-7542fcab6d0e",
       "migrations_dir": "drizzle"
     }
@@ -22,7 +29,7 @@
   "r2_buckets": [
     {
       "binding": "STORAGE",
-      "bucket_name": "flaredraw-storage"
+      "bucket_name": "landidraw-storage"
     }
   ],
   "ai": {
@@ -32,6 +39,6 @@
     "binding": "BROWSER"
   },
   "routes": [
-    { "pattern": "draw.flared.au", "custom_domain": true }
+    { "pattern": "draw.landi.build", "custom_domain": true }
   ]
 }
