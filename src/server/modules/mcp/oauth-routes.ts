@@ -243,10 +243,10 @@ oauthRoutes.get('/callback', async (c) => {
     .limit(1)
 
   if (!user) {
-    // User hasn't signed up to FlareDraw yet — redirect with error
+    // User hasn't signed up to LandiDraw yet — redirect with error
     const url = new URL(pending.redirectUri)
     url.searchParams.set('error', 'access_denied')
-    url.searchParams.set('error_description', 'No FlareDraw account found. Sign in at draw.flared.au first.')
+    url.searchParams.set('error_description', 'No LandiDraw account found. Sign in at draw.flared.au first.')
     if (pending.clientState) url.searchParams.set('state', pending.clientState)
     await db.delete(mcpOAuthCodes).where(eq(mcpOAuthCodes.code, nonce))
     return c.redirect(url.toString())

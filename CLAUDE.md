@@ -1,4 +1,4 @@
-# FlareDraw — CLAUDE.md
+# LandiDraw — CLAUDE.md
 
 Excalidraw on Cloudflare. Uses `@excalidraw/excalidraw` npm package (not a full fork).
 
@@ -80,7 +80,7 @@ Streamable HTTP at `/api/mcp/message`. Stateless mode (fresh server per request,
 ```json
 {
   "mcpServers": {
-    "flaredraw": {
+    "landidraw": {
       "url": "https://draw.flared.au/api/mcp/message"
     }
   }
@@ -91,7 +91,7 @@ Streamable HTTP at `/api/mcp/message`. Stateless mode (fresh server per request,
 ```json
 {
   "mcpServers": {
-    "flaredraw": {
+    "landidraw": {
       "url": "https://draw.flared.au/api/mcp/message",
       "headers": { "Authorization": "Bearer YOUR_TOKEN_HERE" }
     }

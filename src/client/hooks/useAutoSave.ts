@@ -31,7 +31,7 @@ export function useAutoSave(drawingId: string | null) {
           const content: DrawingContent = {
             type: 'excalidraw',
             version: 2,
-            source: 'flaredraw',
+            source: 'landidraw',
             elements: elements as unknown[],
             appState: {
               viewBackgroundColor: appState.viewBackgroundColor as string,

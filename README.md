@@ -1,8 +1,8 @@
-# FlareDraw
+# LandiDraw
 
 Excalidraw on Cloudflare. A self-hosted drawing and diagramming tool powered by the [@excalidraw/excalidraw](https://www.npmjs.com/package/@excalidraw/excalidraw) npm package, running entirely on Cloudflare Workers.
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/jezweb/flaredraw)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/mikehenken/landidraw)
 
 ## Features
 
@@ -38,8 +38,8 @@ Excalidraw on Cloudflare. A self-hosted drawing and diagramming tool powered by 
 ### Install
 
 ```bash
-git clone https://github.com/jezweb/flaredraw.git
-cd flaredraw
+git clone https://github.com/mikehenken/landidraw.git
+cd landidraw
 pnpm install
 ```
 
@@ -80,7 +80,7 @@ pnpm dev
 
 ```bash
 # Create D1 database
-npx wrangler d1 create flaredraw-db
+npx wrangler d1 create landidraw-db
 
 # Update database_id in wrangler.jsonc
 
@@ -101,7 +101,7 @@ Add your production domain to the Google OAuth authorised origins and redirect U
 
 ## How it works
 
-FlareDraw uses the Excalidraw npm package (not a fork) as its drawing engine. The integration surface is small:
+LandiDraw uses the Excalidraw npm package (not a fork) as its drawing engine. The integration surface is small:
 
 - `onChange` with `getSceneVersion()` debouncing for auto-save
 - `serializeAsJSON()` to store drawings in standard `.excalidraw` format on R2

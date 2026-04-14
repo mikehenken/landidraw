@@ -1,5 +1,5 @@
 {
-  "name": "flaredraw",
+  "name": "landidraw",
   "version": "0.1.0",
   "private": false,
   "type": "module",
@@ -10,8 +10,8 @@
     "preview": "vite preview",
     "deploy": "pnpm build && wrangler deploy",
     "db:generate": "drizzle-kit generate",
-    "db:migrate:local": "wrangler d1 migrations apply flaredraw-db --local",
-    "db:migrate:remote": "wrangler d1 migrations apply flaredraw-db --remote",
+    "db:migrate:local": "wrangler d1 migrations apply landidraw-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply landidraw-db --remote",
     "postinstall": "node scripts/copy-fonts.js"
   },
   "dependencies": {

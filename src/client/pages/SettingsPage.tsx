@@ -84,7 +84,7 @@ export function SettingsPage() {
   const mcpConfigOAuth = JSON.stringify(
     {
       mcpServers: {
-        flaredraw: {
+        landidraw: {
           url: 'https://draw.flared.au/api/mcp/message',
         },
       },
@@ -96,7 +96,7 @@ export function SettingsPage() {
   const mcpConfigToken = JSON.stringify(
     {
       mcpServers: {
-        flaredraw: {
+        landidraw: {
           url: 'https://draw.flared.au/api/mcp/message',
           headers: {
             Authorization: 'Bearer YOUR_TOKEN_HERE',
@@ -132,7 +132,7 @@ export function SettingsPage() {
         <section>
           <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">API Tokens</h2>
           <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            Create tokens to access FlareDraw via the API or MCP.
+            Create tokens to access LandiDraw via the API or MCP.
           </p>
 
           {/* New token display (shown once after creation) */}
@@ -217,7 +217,7 @@ export function SettingsPage() {
         <section>
           <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">MCP Configuration</h2>
           <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            Add this to your Claude AI or Claude Code MCP settings to use FlareDraw tools.
+            Add this to your Claude AI or Claude Code MCP settings to use LandiDraw tools.
           </p>
 
           <h3 className="mt-4 text-sm font-medium text-zinc-900 dark:text-zinc-100">

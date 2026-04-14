@@ -22,7 +22,7 @@ function error(message: string) {
 
 export function createMcpServer() {
   const server = new McpServer({
-    name: 'FlareDraw',
+    name: 'LandiDraw',
     version: '1.0.0',
   })
 
@@ -30,7 +30,7 @@ export function createMcpServer() {
 }
 
 /**
- * Register all FlareDraw tools on the MCP server.
+ * Register all LandiDraw tools on the MCP server.
  * Each tool handler receives userId and env for scoped operations.
  */
 export function registerResources(server: McpServer) {
@@ -304,7 +304,7 @@ export function registerTools(server: McpServer) {
       const content = JSON.stringify({
         type: 'excalidraw',
         version: 2,
-        source: 'flaredraw',
+        source: 'landidraw',
         elements: drawingElements,
         appState: { viewBackgroundColor: '#ffffff', ...appState },
         files: {},
@@ -368,7 +368,7 @@ export function registerTools(server: McpServer) {
         // Get current content, merge changes
         const object = await ctx.env.STORAGE.get(drawing.r2Key)
         const current = object ? await object.json<Record<string, unknown>>() : {
-          type: 'excalidraw', version: 2, source: 'flaredraw',
+          type: 'excalidraw', version: 2, source: 'landidraw',
           elements: [], appState: { viewBackgroundColor: '#ffffff' }, files: {},
         }
 
@@ -505,7 +505,7 @@ export function registerTools(server: McpServer) {
       const content = JSON.stringify({
         type: 'excalidraw',
         version: 2,
-        source: 'flaredraw',
+        source: 'landidraw',
         elements: drawingElements,
         appState: { viewBackgroundColor: '#ffffff', ...appState },
         files: {},

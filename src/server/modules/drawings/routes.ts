@@ -50,7 +50,7 @@ drawingRoutes.post('/', async (c) => {
   const drawingContent = JSON.stringify({
     type: 'excalidraw',
     version: 2,
-    source: 'flaredraw',
+    source: 'landidraw',
     elements,
     appState: { viewBackgroundColor: '#ffffff', ...body.appState },
     files: body.files || {},

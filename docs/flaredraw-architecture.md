@@ -1,7 +1,7 @@
-# FlareDraw: Excalidraw on Cloudflare
+# LandiDraw: Excalidraw on Cloudflare
 
 **Project:** Open-source self-hosted Excalidraw with Cloudflare-native backend
-**Repo name:** `flaredraw` (or `excalidraw-cloudflare`)
+**Repo name:** `landidraw` (or `excalidraw-cloudflare`)
 **Author:** Jez Dawes / Jezweb
 **License:** MIT (matching Excalidraw)
 **Status:** Planning
@@ -122,7 +122,7 @@ This maps perfectly to Durable Objects — each room is a DO instance with its o
 Single Worker handles all routes:
 
 ```
-draw.jezweb.au (or flaredraw.dev)
+draw.jezweb.au (or landidraw.dev)
 ├── /                          → Static Assets (React SPA)
 ├── /api/auth/*                → better-auth
 ├── /api/v2/post/              → Save shared drawing → R2
@@ -228,7 +228,7 @@ CREATE TABLE libraries (
 ### R2 Bucket Structure
 
 ```
-flaredraw-storage/
+landidraw-storage/
 ├── drawings/
 │   ├── {user_id}/{drawing_id}.excalidraw    # Full drawing JSON
 │   ├── {user_id}/{drawing_id}.thumb.png     # Auto-generated thumbnail
@@ -260,7 +260,7 @@ flaredraw-storage/
 4. Create Worker with Hono for the API routes
 5. Implement save/load with R2 + D1
 6. Add better-auth (email/password + Google OAuth)
-7. Deploy to `draw.jezweb.au` or `flaredraw.dev`
+7. Deploy to `draw.jezweb.au` or `landidraw.dev`
 
 **Deliverables:**
 - Working Excalidraw instance on Cloudflare
@@ -286,7 +286,7 @@ flaredraw-storage/
 **Key changes to Excalidraw source:**
 - `excalidraw-app/collab/Portal.ts` — Replace Socket.IO client with native WebSocket
 - `excalidraw-app/collab/Collab.tsx` — Replace Firebase persistence calls with our API
-- `excalidraw-app/data/firebase.ts` — Replace entirely with `flaredraw-api.ts`
+- `excalidraw-app/data/firebase.ts` — Replace entirely with `landidraw-api.ts`
 
 **Estimated effort:** 1-2 weeks
 **Video potential:** "Building real-time collaboration with Cloudflare Durable Objects"
@@ -316,7 +316,7 @@ flaredraw-storage/
 
 ### Phase 4: Ecosystem Integration
 
-**Goal:** Connect FlareDraw to the Jezweb platform.
+**Goal:** Connect LandiDraw to the Jezweb platform.
 
 **Ideas:**
 - **Brain integration**: Link drawings to clients, projects, sites
@@ -337,7 +337,7 @@ flaredraw-storage/
 **Recommended approach:** Fork the full repo, but treat `packages/excalidraw` as upstream-trackable (minimal changes). All custom code goes in `excalidraw-app/` and the new `worker/` directory.
 
 ```
-flaredraw/
+landidraw/
 ├── excalidraw-app/          # Modified — our custom app wrapper
 │   ├── collab/              # Modified — replace Socket.IO with DO WebSockets
 │   ├── data/                # Modified — replace Firebase with our API
@@ -406,7 +406,7 @@ Compare to Excalidraw+ at $7/user/month. For a team of 6: $504/year vs ~$3/year.
 
 ## Open Questions
 
-1. **Domain**: `flaredraw.dev`? `draw.jezweb.au`? Something else?
+1. **Domain**: `landidraw.dev`? `draw.jezweb.au`? Something else?
 2. **Upstream tracking**: How aggressively to track Excalidraw releases? (Suggest: track major releases, cherry-pick security fixes)
 3. **AI feature priority**: Which AI feature to build first for maximum demo impact?
 4. **Collab protocol**: Stick with Excalidraw's version-based reconciliation or explore CRDT? (Suggest: stick with theirs initially — it works well enough and is battle-tested)
